@@ -122,7 +122,51 @@ WHERE Email = @Email;
 SET STATISTICS IO OFF;
 SET STATISTICS TIME OFF;
 ------------7.7----------------------------
+
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+
+DECLARE @LastName NVARCHAR(100) = N'Hassan';
+
+PRINT '======== BEFORE ========';
+
+SELECT Id, FirstName, Email
+FROM [identity].Users
+WHERE (@LastName IS NULL
+       OR LastName = @LastName);
+
+PRINT '======== AFTER ========';
+
+SELECT Id, FirstName, Email
+FROM [identity].Users
+WHERE (@LastName IS NULL
+       OR LastName = @LastName)
+OPTION (RECOMPILE);
+
+SET STATISTICS IO OFF;
+SET STATISTICS TIME OFF;
+
 ------------7.8----------------------------
+
+
+SET STATISTICS IO ON;
+SET STATISTICS TIME ON;
+
+PRINT '===== BEFORE =====';
+
+SELECT Id, FirstName, LastName
+FROM [identity].Users
+WHERE SUBSTRING(Email, 1, 5) = 'ahmed';
+
+PRINT '===== AFTER =====';
+
+SELECT Id, FirstName, LastName
+FROM [identity].Users
+WHERE Email LIKE 'ahmed%';
+
+SET STATISTICS IO OFF;
+SET STATISTICS TIME OFF;
 
 
 
