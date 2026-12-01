@@ -1,72 +1,41 @@
 
-USE LmsTrainingLab;
-GO
-
-DECLARE @ActorUserId BIGINT = 1; -- Verify actual user ID
-DECLARE @ChangedAt DATETIME2(7) = SYSUTCDATETIME();
-
-DECLARE @Changes TABLE
+CREATE TABLE academic.PassMarkAudit
 (
-    CourseId INT,
-    OldScore DECIMAL(5,2),
-    NewScore DECIMAL(5,2)
+    AuditId BIGINT IDENTITY(1,1) PRIMARY KEY,
+    CourseId BIGINT NOT NULL,
+    OldPassingScore DECIMAL(5,2) NULL,
+    NewPassingScore DECIMAL(5,2) NULL,
+    ChangedAtUtc DATETIME2(7) NOT NULL,
+    ChangedBy SYSNAME NOT NULL
 );
 
-BEGIN TRY
-    BEGIN TRANSACTION;
 
-    -- Update courses and capture changes
-    UPDATE c
-    SET PassingScore = 65
-    OUTPUT
-        INSERTED.Id,
-        DELETED.PassingScore,
-        INSERTED.PassingScore
-    INTO @Changes
-    (
-        CourseId,
-        OldScore,
-        NewScore
-    )
-    FROM academic.Courses AS c
-    INNER JOIN academic.Departments AS d
-        ON c.DepartmentId = d.Id
-    WHERE d.Code = 'DSAI'
-      AND (c.PassingScore <> 65 OR c.PassingScore IS NULL);
+DECLARE @DepartmentId BIGINT = 3;
+DECLARE @ChangedAtUtc DATETIME2(7) = SYSUTCDATETIME();
+DECLARE @ChangedBy SYSNAME = ORIGINAL_LOGIN();
 
- 
-    INSERT INTO operations.AuditLogs
-    (
-        OccurredAtUtc,
-        ActorUserId,
-        ActionCode,
-        EntitySchema,
-        EntityName,
-        EntityKey,
-        OldValuesJson,
-        NewValuesJson
-    )
-    SELECT
-        @ChangedAt,
-        @ActorUserId,
-        'UPDATED',
-        'academic',
-        'Courses',
-        CONVERT(NVARCHAR(200), CourseId),
-        CONCAT('{"PassingScore":', COALESCE(CONVERT(VARCHAR(30), OldScore), 'null'), '}'),
-        CONCAT('{"PassingScore":', COALESCE(CONVERT(VARCHAR(30), NewScore), 'null'), '}')
-    FROM @Changes;
+UPDATE academic.Courses
+SET PassingScore = 65
+OUTPUT
+    INSERTED.Id,
+    DELETED.PassingScore,
+    INSERTED.PassingScore,
+    @ChangedAtUtc,
+    @ChangedBy
+INTO academic.PassMarkAudit
+(
+    CourseId,
+    OldPassingScore,
+    NewPassingScore,
+    ChangedAtUtc,
+    ChangedBy
+)
+WHERE DepartmentId = @DepartmentId
+  AND (
+      PassingScore <> 65
+      OR PassingScore IS NULL
+  );
 
-    
-
-    COMMIT TRANSACTION;
-END TRY
-BEGIN CATCH
-    IF @@TRANCOUNT > 0
-        ROLLBACK TRANSACTION;
-
-    THROW;
-END CATCH;
 ------------------------12.2------------
 
    SELECT TOP (0)
@@ -83,7 +52,7 @@ END CATCH;
     INTO communication.AnnouncementsArchive
     FROM communication.Announcements;
 
-    -- Preserve original announcement IDs without IDENTITY
+  
 
 -- 1. Make the archive ID NOT NULL
 ALTER TABLE communication.AnnouncementsArchive

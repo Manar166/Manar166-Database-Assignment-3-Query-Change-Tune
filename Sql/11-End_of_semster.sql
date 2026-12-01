@@ -7,8 +7,8 @@ WHERE Code LIKE 'DSAI%';
 -----------11.2---------------------
 
 
-UPDATE  [delivery].[Enrollments]
-SET [FinalGrade] =
+UPDATE [delivery].[Enrollments]
+SET FinalGrade =
     CASE
         WHEN FinalScore >= 90 THEN 'A'
         WHEN FinalScore >= 80 THEN 'B'
@@ -16,9 +16,9 @@ SET [FinalGrade] =
         WHEN FinalScore >= 60 THEN 'D'
         ELSE 'F'
     END
-FROM [delivery].[Enrollments]AS e INNER JOIN [ref].[EnrollmentStatuses] AS s
-ON e.EnrollmentStatusId=s.Id
-where s.Code='COMPLETED'
+WHERE EnrollmentStatusId = 7
+  AND FinalScore IS NOT NULL;
+
 
 -----------11.3---------------------
 /*
